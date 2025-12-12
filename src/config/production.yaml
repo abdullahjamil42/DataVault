@@ -1,0 +1,38 @@
+app:
+  environment: production
+  log_level: WARNING
+
+security:
+  # Use strong secrets in production
+  api_rate_limit: 50
+
+llm:
+  temperature: 0.5  # Lower temperature for more consistent results
+  max_tokens: 1500
+
+database:
+  pool_size: 50
+  max_overflow: 20
+  echo: false
+
+celery:
+  task_time_limit: 7200
+  task_soft_time_limit: 6900
+
+monitoring:
+  prometheus:
+    enabled: true
+  grafana:
+    enabled: true
+
+logging:
+  level: WARNING
+  log_llm_prompts: false
+  log_llm_responses: false
+
+cache:
+  enabled: true
+  ttl:
+    api_responses: 600
+    embeddings: 172800
+    trend_data: 7200

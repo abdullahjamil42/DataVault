@@ -1,0 +1,189 @@
+app:
+  name: dataset-assistant
+  version: 1.0.0
+  environment: ${ENVIRONMENT:development}
+  host: ${API_HOST:0.0.0.0}
+  port: ${API_PORT:8000}
+  workers: ${API_WORKERS:4}
+  log_level: ${LOG_LEVEL:INFO}
+
+security:
+  secret_key: ${SECRET_KEY}
+  jwt_algorithm: ${JWT_ALGORITHM:HS256}
+  jwt_expiration_hours: ${JWT_EXPIRATION_HOURS:24}
+  api_rate_limit: ${API_RATE_LIMIT:100}
+
+llm:
+  provider: ${LLM_PROVIDER:groq}
+  model: ${LLM_MODEL:llama-3.1-70b-versatile}
+  temperature: ${LLM_TEMPERATURE:0.7}
+  max_tokens: ${LLM_MAX_TOKENS:2000}
+  fallback_models:
+    - llama-3.1-8b-instant
+    - mixtral-8x7b-32768
+    - gemma2-9b-it
+  api_keys:
+    groq: ${GROQ_API_KEY}
+
+embedding:
+  model: ${EMBEDDING_MODEL:sentence-transformers/all-mpnet-base-v2}
+  batch_size: 100
+  dimensions: 768
+
+vector_store:
+  provider: chromadb
+  host: ${CHROMADB_HOST:chromadb}
+  port: ${CHROMADB_PORT:8000}
+  collections:
+    datasets: ${CHROMADB_COLLECTION_DATASETS:datasets_embeddings}
+    documents: ${CHROMADB_COLLECTION_DOCS:document_embeddings}
+  persist_directory: /chroma/data
+
+database:
+  url: ${MONGODB_URL:mongodb://localhost:27017}
+  database: ${MONGODB_DATABASE:datasets}
+
+redis:
+  url: ${REDIS_URL:redis://redis:6379/0}
+  host: redis
+  port: 6379
+  db: 0
+  decode_responses: true
+
+celery:
+  broker_url: ${CELERY_BROKER_URL:redis://redis:6379/0}
+  result_backend: ${CELERY_RESULT_BACKEND:redis://redis:6379/1}
+  task_serializer: json
+  result_serializer: json
+  accept_content:
+    - json
+  timezone: UTC
+  enable_utc: true
+  task_track_started: true
+  task_time_limit: 3600
+  task_soft_time_limit: 3300
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:minio:9000}
+  access_key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret_key: ${MINIO_SECRET_KEY:minioadmin}
+  secure: false
+  buckets:
+    raw: ${MINIO_BUCKET_RAW:raw-data}
+    curated: ${MINIO_BUCKET_CURATED:curated-datasets}
+
+integrations:
+  kaggle:
+    username: ${KAGGLE_USERNAME}
+    key: ${KAGGLE_KEY}
+    max_datasets: 100
+  github:
+    token: ${GITHUB_TOKEN}
+    search_topics:
+      - machine-learning
+      - dataset
+      - deep-learning
+    min_stars: 50
+  huggingface:
+    token: ${HUGGINGFACE_TOKEN}
+    min_downloads: 100
+  papers_with_code:
+    base_url: https://paperswithcode.com
+    rate_limit: 10
+
+agents:
+  trend_analysis:
+    schedule_cron: ${TREND_ANALYSIS_SCHEDULE:0 0 * * 0}
+    top_n_datasets: ${TREND_TOP_N:50}
+    platforms:
+      - kaggle
+      - github
+      - huggingface
+      - papers_with_code
+    trend_score_weights:
+      downloads: 0.3
+      stars: 0.2
+      recent_activity: 0.25
+      citations: 0.15
+      growth_rate: 0.1
+    recency_decay_days: 90
+  
+  catalog_manager:
+    schedule_cron: ${CATALOG_UPDATE_SCHEDULE:0 1 * * 0}
+    auto_archive_threshold: 0.2
+    version_control: true
+    min_description_length: 100
+    max_tags: 10
+  
+  data_curation:
+    chunk_size: ${CURATION_CHUNK_SIZE:1000}
+    max_file_size_mb: 500
+    supported_formats:
+      - pdf
+      - csv
+      - xlsx
+      - json
+      - xml
+      - html
+    cleaning:
+      fuzzy_threshold: 0.85
+      normalization:
+        - lowercase
+        - whitespace
+        - unicode
+        - numbers
+        - dates
+      deduplication_method: hash+similarity
+    qa:
+      sample_size: ${QA_SAMPLE_SIZE:100}
+      quality_threshold: ${QUALITY_THRESHOLD:75}
+      confidence_threshold: 0.8
+      stratified_sampling: true
+      statistical_tests:
+        - distribution
+        - outliers
+        - missing_values
+    export:
+      formats:
+        - csv
+        - json
+        - parquet
+        - huggingface
+      include_metadata: true
+      generate_dataset_card: true
+      create_sample_notebook: true
+
+monitoring:
+  prometheus:
+    enabled: true
+    port: ${PROMETHEUS_PORT:9090}
+    metrics_path: /metrics
+  grafana:
+    enabled: true
+    port: ${GRAFANA_PORT:3000}
+  flower:
+    enabled: true
+    port: ${FLOWER_PORT:5555}
+
+logging:
+  format: json
+  level: ${LOG_LEVEL:INFO}
+  handlers:
+    - console
+    - file
+  file:
+    path: logs/app.log
+    max_bytes: 10485760
+    backup_count: 5
+  correlation_id: true
+  log_llm_prompts: false
+  log_llm_responses: false
+
+cache:
+  enabled: true
+  ttl:
+    api_responses: 300
+    embeddings: 86400
+    trend_data: 3600
+    catalog: 1800
+  max_size_mb: 500
